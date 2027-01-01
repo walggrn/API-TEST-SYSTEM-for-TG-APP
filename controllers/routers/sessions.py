@@ -57,20 +57,6 @@ async def list(
 
 
 
-@session_router.put(path="/edit", response_model=TestResponse | None)
-async def edit(
-    condition: TestCondition,
-    data: TestEdit,
-    session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
-    this_user: UserDTO = Depends(get_user),
-):
-    return await TestService(session_factory).edit(
-        TestConditionDTO.model_validate(condition),
-        TestDTO.model_validate(data),
-        this_user,
-    )
-
-
 @session_router.delete(path="/delete", response_model=bool)
 async def delete(
     condition: TestCondition,

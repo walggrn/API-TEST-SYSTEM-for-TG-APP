@@ -6,10 +6,10 @@ from controllers.security.auth import get_user
 from controllers.security.has_access import is_active_user
 from controllers.security.has_access import require_role
 from enums.users import UserRole
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 from controllers.deps import get_session_factory
 
-from controllers.schemes.users import UserResponse, UserEdit, UserCondition, UserFilter
+from controllers.schemes.users import UserResponse, UserPatch, UserCondition, UserFilter
 from controllers.schemes.base.pagination import PageSetting, PageResponse
 
 from dto.users import UserConditionDTO, UserFilterDTO
@@ -66,7 +66,7 @@ async def list(
     dependencies=[Depends(require_role(UserRole.ADMIN))],
 )
 async def set_new_role(
-    payload: UserEdit,
+    payload: UserPatch,
     session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
 ):
     return await UserService(session_factory).set_new_role(payload.tg_id, payload.role)

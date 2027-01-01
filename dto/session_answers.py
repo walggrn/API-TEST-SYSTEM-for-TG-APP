@@ -1,7 +1,17 @@
 from dto.base.base import (
+    BasePatchDTO,
     BaseMultipleConditionsDTO,
     BaseFilterDTO,
 )
+from typing import List
+
+
+class UserInputAnswerPatchDTO(BasePatchDTO):
+    input_text: str
+
+
+class UserOrderAnswerPatchDTO(BasePatchDTO):
+    order_answer_ids: List[int]
 
 
 class SessionAnswerConditionDTO(BaseMultipleConditionsDTO): ...

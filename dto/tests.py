@@ -1,7 +1,21 @@
 from pydantic import model_validator
-from dto.base.base import BasePatchDTO, BaseOneConditionDTO, BaseFilterDTO
+from dto.base.base import (
+    BaseListItemDTO,
+    BasePatchDTO,
+    BaseOneConditionDTO,
+    BaseFilterDTO,
+)
 from enums.test_filter import TopicSearchMode
 from typing import List
+
+
+class TestListItemDTO(BaseListItemDTO):
+    key_name: str
+    created_by: int
+    created_at: int
+    published_at: int
+    title: str
+    description: str | None
 
 
 class TestPatchDTO(BasePatchDTO):
@@ -21,7 +35,6 @@ class TestFilterDTO(BaseFilterDTO):
     created_before: int | None = None
     created_after: int | None = None
     title: str | None = None
-    apply_deleted: bool = False
 
     @model_validator(mode="after")
     def correctly_time_intervals(self):

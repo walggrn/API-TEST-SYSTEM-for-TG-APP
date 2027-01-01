@@ -1,7 +1,12 @@
 from dto.base.base import (
+    BasePatchDTO,
     BaseMultipleConditionsDTO,
     BaseFilterDTO,
 )
+
+
+class MatchPairPatchDTO(BasePatchDTO):
+    right_answer_id: int
 
 
 class MatchPairConditionDTO(BaseMultipleConditionsDTO):

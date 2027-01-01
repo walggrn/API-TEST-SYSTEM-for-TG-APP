@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from fastapi import HTTPException, status
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 from domain.question_settings import QuestionSettingDomain
 from domain.users import UserDomain
 from dto.tests import (

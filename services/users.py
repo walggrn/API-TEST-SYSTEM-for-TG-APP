@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.exc import IntegrityError
 from domain.users import UserDomain
 from dto.users import UserConditionDTO
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 from services.exceptions.exceptions import NotFoundError, ForbiddenError, ConflictError
 from enums.users import UserRole
 
@@ -55,7 +55,7 @@ class UserService:
 
     async def unblock_user(self, tg_id: int) -> UserDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
-            user = await uow.users.get(UserConditionDTO(id=None, tg_id=tg_id))
+            user = await uow.users.get(UserConditionDTO(tg_id=tg_id))
             if user is None:
                 raise NotFoundError()
             if user.id is not None:

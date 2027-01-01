@@ -1,13 +1,11 @@
 from pydantic import model_validator
-from enums.sessions import SessionState
+from enums.sessions import SessionState, SessionResult
 from dto.base.base import BasePatchDTO, BaseOneConditionDTO, BaseFilterDTO
 
 
 class SessionPatchDTO(BasePatchDTO):
     finished_at: int | None = None
     progress_percent: float | None = None
-    total_points: float | None = None
-    total_percent: float | None = None
 
 
 class SessionConditionDTO(BaseOneConditionDTO):

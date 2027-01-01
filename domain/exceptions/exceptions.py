@@ -41,8 +41,13 @@ class EditFieldError(DomainException):
     pass
 
 
+class IDExistsButObjectNotCreated(DomainException):
+    """у объекта задан ID, но объект не создан"""
+
+    pass
+
+
 class RuntimeError(DomainException):
     """ошибка в коде"""
 
     pass
-

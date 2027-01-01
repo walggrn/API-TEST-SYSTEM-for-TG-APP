@@ -1,11 +1,11 @@
 from dataclasses import dataclass, replace
+from typing import Self
 from domain.base.base import BaseDomain
 from domain.exceptions.exceptions import (
-    EmptyFieldError,
-    WrongFieldFormatError,
+    IDExistsButObjectNotCreated,
     ConflictError,
 )
-from enums.sessions import SessionState, SessionResult
+from enums.sessions import SessionState
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -13,27 +13,69 @@ class SessionDomain(BaseDomain):
     id: int | None = None
     user_tg_id: int
     test_key_name: str
-    current_question_id: int | None = None
+    question_ids: tuple[int, ...]
+    current_position: int = 0
+    progress_percent: float = 0.0
     state: SessionState = SessionState.IN_PROGRESS
     started_at: int
     expires_at: int | None = None
     fineshed_at: int | None = None
-    progress_percent: float = 0.0
-    result: SessionResult | None = None
-    total_points: float | None = None
-    total_percent: float | None = None
 
     def __post_init__(self):
-        pass
+        self._validate_int_field("user_tg_id", self.user_tg_id, 0)
+        self._validate_string_field("test_key_name", self.test_key_name, 16, 16)
+        self._validate_int_field("len_question_ids", len(self.question_ids), 1)
+        for q_id in self.question_ids:
+            self._validate_int_field("question_id", q_id, 0)
+            if self.question_ids.count(q_id) != 1:
+                raise ConflictError("вопрос повторяется!")
+        self._validate_int_field(
+            "current_position", self.current_position, 0, len(self.question_ids) - 1
+        )
+        self._validate_int_field("started_at", self.started_at, 0)
+        self._validate_float_field(
+            "progress_percent", self.progress_percent, 0.0, 100.0
+        )
+        if self.expires_at is not None:
+            self._validate_int_field(
+                "expires_at",
+                self.expires_at,
+                self.started_at,
+                self.started_at + 7 * 24 * 60 * 60,
+            )
+        if self.fineshed_at is not None:
+            self._validate_int_field("fineshed_at", self.fineshed_at, self.started_at)
 
-    def set_new_state(self, new_state: SessionState):
+    def validate_to_create(self):
+        if self.id is not None:
+            raise IDExistsButObjectNotCreated()
+        
+
+    def go_back(self):
+        if self.current_position == 0:
+            raise ConflictError("")
+        return replace(self, current_position=self.current_position - 1)
+
+    def go_ahead(self):
+        if self.current_position == len(self.question_ids) - 1:
+            raise ConflictError("")
+        return replace(self, current_position=self.current_position + 1)
+
+    def add_progress(self):
+        return replace(
+            self, progress_percent=self.progress_percent + 1 / len(self.question_ids)
+        )
+
+    def finish(self, now: int):
+        if now < self.started_at:
+            raise ConflictError("")
         if self.state != SessionState.IN_PROGRESS:
-            raise ConflictError("сессия уже завершена или просрочена.")
-        return replace(self, state=new_state)
+            raise ConflictError("")
+        return replace(self, fineshed_at=now, state=SessionState.FINISHED)
 
-    def set_other_question_id(self, question_id: int):
-        if question_id < 0:
-            raise WrongFieldFormatError("нелегитимный ID")
-        if self.current_question_id == question_id:
-            raise ConflictError("вопрос уже используется")
-        return replace(self, current_qustion_id=question_id)
+    def abort(self, now: int):
+        if now < self.started_at:
+            raise ConflictError("")
+        if self.state != SessionState.IN_PROGRESS:
+            raise ConflictError("")
+        return replace(self, state=SessionState.ABORTED)

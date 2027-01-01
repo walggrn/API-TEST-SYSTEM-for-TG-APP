@@ -10,8 +10,8 @@ from telegram_init_data.exceptions import (
 from config import BOT_TOKEN
 from controllers.deps import get_session_factory
 from domain.users import UserDomain
-from dto.users import UserConditionDTO
-from repos.uow.uow import SqlAlchemyUnitOfWork as sql_uow
+from dto.users import UserPatchDTO, UserConditionDTO
+from repos.uow.base.uow import SqlAlchemyUnitOfWork as sql_uow
 
 
 async def verify_init_data(
@@ -53,6 +53,6 @@ async def get_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="")
     async with sql_uow(session_factory) as uow:
         user = await uow.users.get(UserConditionDTO(tg_id=tg_id))
-        if user is not None:
-            return user
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="")
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="")
+        return user

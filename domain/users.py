@@ -18,21 +18,15 @@ class UserDomain(BaseDomain):
     is_blocked: bool = False
 
     def __post_init__(self):
-        self._validate_digit_field("tg_id", self.tg_id, 0)
+        self._validate_int_field("tg_id", self.tg_id, 0)
         if self.tg_username is not None:
             self._validate_string_field("tg_username", self.tg_username, 1, 64)
         self._validate_string_field("tg_first_name", self.tg_first_name, 1, 64)
         if self.tg_last_name is not None:
             self._validate_string_field("tg_last_name", self.tg_last_name, 1, 64)
 
-    def validate_to_add_model(self) -> None:
-        if self.id is not None:
-            raise RuntimeError("объект не должен обладать id перед добавлением")
-        if self.is_blocked:
-            raise RuntimeError("новый пользователь не может быть заблокирован")
-
-    def set_edited_fields(self, edited_fields: UserPatchDTO) -> Self:
-        return replace(self, **edited_fields.model_dump(exclude_none=True))
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        return super().set_edited_fields(edited_fields)
 
     def block(self):
         if self.is_blocked:

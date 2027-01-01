@@ -1,148 +1,150 @@
 from dataclasses import dataclass, replace
+from typing import Self
 from domain.base.base import BaseDomain
-from domain.exceptions.exceptions import (
-    WrongFieldFormatError,
-    RuntimeError,
-    ConflictError,
+from domain.question_settings import QuestionSettingDomain
+from domain.answers import (
+    ChoiceAnswerDomain,
+    InputAnswerDomain,
+    OrderAnswerDomain,
+    MatchAnswerDomain,
 )
-from domain.answers import AnswerDomain
 from domain.match_pairs import MatchPairDomain
+from domain.exceptions.exceptions import IDExistsButObjectNotCreated
 from enums.questions import QuestionType
+from enums.answers import AnswerMatchSide
 
 
 @dataclass(frozen=True, kw_only=True)
-class QuestionDomain(BaseDomain):
+class BaseQuestionDomain(BaseDomain):
     id: int | None = None
-    test_key_name: str | None = None
-    type: QuestionType | None = None
-    order_in_test: int | None = None
-    text: str | None = None
+    test_key_name: str
+    order_in_test: int
+    text: str
 
-    answers_loaded: bool = False
-    answers: tuple[AnswerDomain, ...] = ()
-    match_pairs_loaded: bool = False
-    match_pairs: tuple[MatchPairDomain, ...] = ()
-    
+    question_setting: QuestionSettingDomain
 
     def __post_init__(self):
-        pass
+        if self.id is not None:
+            self._validate_int_field("id", self.id, 0)
+        if self.test_key_name is not None:
+            self._validate_string_field("test_key_name", self.test_key_name, 16, 16)
+        self._validate_int_field("order_in_test", self.order_in_test, 0)
+        self._validate_string_field("text", self.text, 0, 256)
 
-    def set_test_id(self, test_id: int):
-        if test_id < 0:
-            raise WrongFieldFormatError()
-        return replace(self, test_id=test_id)
+    def ready_to_publish(self):
+        raise NotImplementedError()
 
-    def set_answers(self, answers: tuple[AnswerDomain, ...]):
-        return replace(self, answers_loaded=True, answers=answers)
+    def validate_to_add_model(self) -> None:
+        if self.id is not None:
+            raise IDExistsButObjectNotCreated()
 
-    def set_match_pairs(self, match_pairs: tuple[MatchPairDomain]):
-        return replace(self, match_pairs_loaded=True, match_pairs=match_pairs)
 
-    def can_add_answers(self) -> bool:
-        if not self.answers_loaded:
-            raise RuntimeError("ответы не загружены")
-        if self.type == QuestionType.CHOICES:
-            if len(self.answers) > 10:
-                return False
-        elif self.type == QuestionType.INPUT:
-            if len(self.answers) == 1:
-                return False
-        elif self.type == QuestionType.ORDER:
-            if len(self.answers) > 10:
-                return False
-        else:
-            if len(self.answers) > 20:
-                return False
-        return True
+@dataclass(frozen=True, kw_only=True)
+class ChoiceQuestionDomain(BaseQuestionDomain):
+    type: QuestionType = QuestionType.CHOICES
+    answers: tuple[ChoiceAnswerDomain, ...] = ()
 
-    def validate_with_answers(self):
-        if not self.answers_loaded:
-            raise RuntimeError()
-        else:
-            if len(self.answers) == 0:
-                raise ConflictError("вопрос без ответов")
-            if len(self.answers) != len(set(map(lambda ans: ans.id, self.answers))):
-                raise ConflictError("присутствуют дубликаты ответов")
-            if any(ans.question_id != self.id for ans in self.answers):
-                raise ConflictError("ответы не относятся к вопросу")
-        if self.type == QuestionType.CHOICES:
-            self._validate_question_choice_type()
-        elif self.type == QuestionType.INPUT:
-            self._validate_question_input_type()
-        elif self.type == QuestionType.ORDER:
-            self._validate_question_order_type()
-        elif self.type == QuestionType.MATCH:
-            self._validate_question_match_type()
-
-    def _validate_question_choice_type(self):
-        if not (2 <= len(self.answers) <= 10):
-            raise ConflictError(
-                "для вопроса с вариантами ответов ответов количество ответов должно быть от 2 до 10 включительно"
-            )
-        if not (
-            0 < sum(1 for ans in self.answers if ans.is_correct) < len(self.answers)
-        ):
-            raise ConflictError(
-                "для вопроса с выбором вариантов ответа необходимо один и более верных вариантов ответа, но не все"
-            )
-        checked_display_order = set()
+    def ready_to_publish(self):
+        count_answers = 0
+        count_correct_answers = 0
+        d_orders = set()
         for ans in self.answers:
-            checked_display_order.add(ans.display_order)
-        if len(checked_display_order) != len(self.answers):
-            raise ConflictError(
-                "порядок отображения неккоректен, есть повторяющийся порядок у нескольких ответов"
-            )
+            count_answers += 1
+            if type(ans) is not ChoiceAnswerDomain:
+                raise
+            if ans.id is None:
+                raise
+            if ans.question_id != self.id:
+                raise
+            if not 0 <= ans.display_order <= len(self.answers) - 1:
+                raise
+            if ans.display_order in d_orders:
+                raise
+            d_orders.add(ans.display_order)
+            count_correct_answers += 1 if ans.is_correct else 0
+        if not 2 <= count_answers <= 10:
+            raise
+        if not 1 <= count_correct_answers <= len(self.answers) - 1:
+            raise
 
-    def _validate_question_input_type(self):
+
+@dataclass(frozen=True, kw_only=True)
+class InputQuestionDomain(BaseQuestionDomain):
+    type: QuestionType = QuestionType.INPUT
+    answers: tuple[InputAnswerDomain, ...] = ()
+
+    def ready_to_publish(self):
         if len(self.answers) != 1:
-            raise ConflictError(
-                "для вопроса с вводом текста не может быть несколько правильных вариантов ответа"
-            )
+            raise
+        answer = self.answers[0]
+        if type(answer) is not InputAnswerDomain:
+            raise
+        if answer.id is None:
+            raise
+        if answer.question_id != self.id:
+            raise
 
-    def _validate_question_order_type(self):
-        count_answers = len(self.answers)
-        if not (2 <= count_answers <= 10):
-            raise ConflictError(
-                "для вопроса с порядком ответов количество ответов должно быть от 2 до 10 включительно"
-            )
-        checked_display_order = set()
-        checked_correct_order = set()
+
+@dataclass(frozen=True, kw_only=True)
+class OrderQuestionDomain(BaseQuestionDomain):
+    type: QuestionType = QuestionType.ORDER
+    answers: tuple[OrderAnswerDomain, ...] = ()
+
+    def ready_to_publish(self):
+        if not 2 <= len(self.answers) <= 10:
+            raise
+        d_orders = set()
+        c_orders = set()
         for ans in self.answers:
-            checked_display_order.add(ans.display_order)
-            checked_correct_order.add(ans.correct_order)
-        if len(checked_display_order) != len(self.answers):
-            raise ConflictError(
-                "порядок отображения неккоректен, есть повторяющийся порядок у нескольких ответов"
-            )
-        if checked_correct_order != {i for i in range(0, len(self.answers))}:
-            raise ConflictError(
-                "правильный порядок для каждого ответа должен быть в [0...N-1], где N - количество ответов в вопросе, а так же не повторятся"
-            )
+            if type(ans) is not OrderAnswerDomain:
+                raise
+            if ans.id is None:
+                raise
+            if ans.question_id != self.id:
+                raise
+            if ans.display_order in d_orders:
+                raise
+            d_orders.add(ans.display_order)
+            if ans.correct_order in c_orders:
+                raise
+            c_orders.add(ans.correct_order)
 
-    def _validate_question_match_type(self):
-        if not self.match_pairs_loaded:
-            raise RuntimeError("пары не загружены")
-        count_answers = len(self.answers)
-        if not (count_answers % 2 == 0 and 4 <= count_answers <= 20):
-            raise ConflictError(
-                "для вопроса с сопоставлением пар количество ответов должно быть от 4(2 пары) до 20(10 пар) включительно"
+
+@dataclass(frozen=True, kw_only=True)
+class MatchQuestionDomain(BaseQuestionDomain):
+    type: QuestionType = QuestionType.MATCH
+    answers: tuple[MatchAnswerDomain, ...] = ()
+    match_pairs: tuple[MatchPairDomain, ...] = ()
+
+    def ready_to_publish(self):
+        if not 4 <= len(self.answers) <= 20:
+            raise
+        if len(self.match_pairs) * 2 != len(self.answers):
+            raise
+        pairs = dict(
+            map(
+                lambda pair: (pair.left_answer_id, pair.right_answer_id),
+                self.match_pairs,
             )
-        if len(self.match_pairs) * 2 != count_answers:
-            raise ConflictError("количество пар не соответствует количеству ответов")
-        answers_by_ids: dict[int, AnswerDomain] = {
-            ans.id: ans for ans in self.answers if ans.id is not None
-        }
-        checked_ans_ids = set()
-        for pair in self.match_pairs:
-            left_answer = answers_by_ids.get(pair.left_answer_id)
-            if left_answer is None:
-                raise ConflictError("отсутствует левая часть пары")
-            if left_answer.id in checked_ans_ids:
-                raise ConflictError("повторяющееся левая часть пары")
-            checked_ans_ids.add(left_answer.id)
-            right_answer = answers_by_ids.get(pair.right_answer_id)
-            if right_answer is None:
-                raise ConflictError("отсутствует правая часть пары")
-            if right_answer.id in checked_ans_ids:
-                raise ConflictError("повторяющееся правая часть пары")
-            checked_ans_ids.add(right_answer.id)
+        )
+        if len(pairs) != len(self.match_pairs):
+            raise
+        if len({pair.right_answer_id for pair in self.match_pairs}) != len(
+            self.match_pairs
+        ):
+            raise
+        answers_by_id = dict(map(lambda ans: (ans.id, ans), self.answers))
+        for left_ans_id, right_ans_id in pairs.items():
+            left_answer = answers_by_id.get(left_ans_id)
+            right_answer = answers_by_id.get(right_ans_id)
+            if left_answer is None or right_answer is None:
+                raise
+            if (
+                type(left_answer) is not MatchAnswerDomain
+                or type(right_answer) is not MatchAnswerDomain
+            ):
+                raise
+            if left_answer.side != AnswerMatchSide.LEFT:
+                raise
+            if right_answer.side != AnswerMatchSide.RIGHT:
+                raise

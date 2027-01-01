@@ -12,9 +12,9 @@ from controllers.schemes.topics import (
 )
 from controllers.schemes.base.pagination import PageSetting, PageResponse
 from domain.topics import TopicDomain
-from dto.topics import TopicConditionDTO, TopicFilterDTO
+from dto.topics import TopicPatchDTO, TopicConditionDTO, TopicFilterDTO
 from dto.base.page import PageSettingDTO
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 
 topic_router = APIRouter(prefix="/topics", dependencies=[Depends(is_active_user)])
 
@@ -79,9 +79,9 @@ async def create(
         return TopicResponse.model_validate(created_t)
 
 
-@topic_router.put(
+@topic_router.patch(
     path="/edit",
-    response_model=TopicResponse | None,
+    response_model=TopicResponse,
     dependencies=[Depends(require_role(UserRole.MODERATOR, UserRole.ADMIN))],
 )
 async def edit(
@@ -90,13 +90,15 @@ async def edit(
     session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
 ):
     async with SqlAlchemyUnitOfWork(session_factory) as uow:
-        updated_t = await uow.topics.edit(
-            TopicConditionDTO.model_validate(condition), TopicDomain(name=data.name)
+        topic = await uow.topics.get(TopicConditionDTO.model_validate(condition))
+        if topic is None:
+            raise RuntimeError()
+        edited_t = topic.set_edited_fields(
+            TopicPatchDTO.model_validate(data).model_dump(exclude_none=True)
         )
-        if updated_t is None:
-            return None
+        await uow.topics.edit(edited_t)
         await uow.commit()
-        return TopicResponse.model_validate(updated_t)
+        return TopicResponse.model_validate(edited_t)
 
 
 @topic_router.delete(

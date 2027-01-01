@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from fastapi import HTTPException, status
-from repos.uow.uow import SqlAlchemyUnitOfWork, IUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork, IUnitOfWork
 from services.exceptions.exceptions import NotFoundError, ForbiddenError, ConflictError
-from domain.questions import QuestionDomain
+from domain.questions import BaseQuestionDomain
 from domain.question_settings import QuestionSettingDomain
-from domain.answers import AnswerDomain
+from domain.answers import BaseAnswerDomain
 from domain.match_pairs import MatchPairWithAnswersDomain, MatchPairDomain
 from domain.users import UserDomain
 from dto.questions import (
@@ -28,7 +28,7 @@ class QuestionService:
         condition: QuestionConditionDTO,
         user: UserDomain,
         get_with_answers: bool = False,
-    ) -> QuestionDomain:
+    ) -> BaseQuestionDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             question = await uow.questions.get(condition)
             if question is not None:
@@ -50,7 +50,7 @@ class QuestionService:
         filters: QuestionFilterDTO,
         user: UserDomain,
         page_setting: PageSettingDTO | None = None,
-    ) -> PageDTO[QuestionDomain]:
+    ) -> PageDTO[BaseQuestionDomain]:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             page_questions = await uow.questions.list(
                 filters,
@@ -63,12 +63,12 @@ class QuestionService:
 
     async def add(
         self,
-        question: QuestionDomain,
+        question: BaseQuestionDomain,
         q_setting: QuestionSettingDomain,
-        answers: List[AnswerDomain] | None,
+        answers: List[BaseAnswerDomain] | None,
         match_pairs: List[MatchPairWithAnswersDomain] | None,
         user: UserDomain,
-    ) -> QuestionDomain:
+    ) -> BaseQuestionDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             test = await uow.tests.get(TestConditionDTO(id=question.id))
             if test is None:
@@ -84,12 +84,12 @@ class QuestionService:
                     [ans.set_question_id(created_question.id) for ans in answers]
                 )
             elif answers is None and match_pairs is not None:
-                left_answers: List[AnswerDomain] = []
-                right_answers: List[AnswerDomain] = []
+                left_answers: List[BaseAnswerDomain] = []
+                right_answers: List[BaseAnswerDomain] = []
                 for p_ans in match_pairs:
                     left_a, right_a = p_ans.left_answer, p_ans.right_answer
                     left_answers.append(
-                        AnswerDomain.for_match(
+                        BaseAnswerDomain.for_match(
                             question_id=created_question.id,
                             content_type=left_a.content_type,
                             side=AnswerMatchSide.LEFT,
@@ -98,7 +98,7 @@ class QuestionService:
                         )
                     )
                     right_answers.append(
-                        AnswerDomain.for_match(
+                        BaseAnswerDomain.for_match(
                             question_id=created_question.id,
                             content_type=right_a.content_type,
                             side=AnswerMatchSide.RIGHT,
@@ -123,8 +123,11 @@ class QuestionService:
             return created_question
 
     async def edit(
-        self, condition: QuestionConditionDTO, data: QuestionDomain, user: UserDomain
-    ) -> QuestionDomain | None:
+        self,
+        condition: QuestionConditionDTO,
+        data: BaseQuestionDomain,
+        user: UserDomain,
+    ) -> BaseQuestionDomain | None:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             question = await uow.questions.get(condition)
             if question is not None:
@@ -153,7 +156,7 @@ class QuestionService:
             )
 
     async def _have_access(
-        self, uow: IUnitOfWork, question: QuestionDomain, user: UserDomain
+        self, uow: IUnitOfWork, question: BaseQuestionDomain, user: UserDomain
     ) -> None:
         test = await uow.tests.get(TestConditionDTO(id=question.test_key_name))
         if test is None:

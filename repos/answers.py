@@ -2,18 +2,19 @@ from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 from orm.tables import answers_table
 from repos.base.base import BaseRepository
-from domain.answers import AnswerDomain
+from domain.answers import BaseAnswerDomain
 from dto.answers import (
     AnswerConditionDTO,
     AnswerFilterDTO,
 )
 from typing import List
 
+
 class AnswerRepository(
-    BaseRepository[AnswerDomain, AnswerConditionDTO, AnswerFilterDTO]
+    BaseRepository[BaseAnswerDomain, AnswerConditionDTO, AnswerFilterDTO]
 ):
     def __init__(self, db_session: AsyncSession):
-        super().__init__(db_session, AnswerDomain, answers_table)
+        super().__init__(db_session, BaseAnswerDomain, answers_table)
 
     def _get_condition(self, condition: AnswerConditionDTO) -> ColumnElement[bool]:
         if condition.id is not None:
@@ -28,5 +29,3 @@ class AnswerRepository(
         if filters.is_correct is not None:
             conditions.append(self._table.c.is_correct.is_(filters.is_correct))
         return conditions
-
-

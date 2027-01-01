@@ -1,50 +1,39 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Self
 from domain.base.base import BaseDomain
 from domain.exceptions.exceptions import (
     ConflictError,
-    RuntimeError,
-    WrongFieldFormatError,
 )
-from dto.test_settings import TestSettingPatchDTO
 
 
 @dataclass(frozen=True, kw_only=True)
 class TestSettingDomain(BaseDomain):
-    test_id: int | None = None
-    is_private: bool = False
-    private_key: str | None = None
-    test_pass_time: int | None = None
-    can_review: bool = True
-    pass_percent: float | None = None
-    limit_attempts: int | None = None
+    test_id: int  # идентификатор теста
+    is_private: bool = False  # тест является закрытым?
+    private_key: str | None = None  # секретный ключ для прохождения теста
+    test_pass_time: int | None = None  # ограничение по времени прохождения теста
+    can_view_received_points: bool = (
+        False  # пользователь может посмотреть результат своих ответов(верно/неверно)
+    )
+    pass_percent: float | None = None  # процент баллов от максимума для прохождения
+    limit_attempts: int | None = None  # ограничение количества попыток для прохождения
+    fixed_question_positions: bool = (
+        False  # вопросы показываются согласно их выбранному порядку, иначе рандомно
+    )
 
     def __post_init__(self):
         if self.is_private and self.private_key is None:
-            raise ConflictError("")
+            raise ConflictError("не задан секретный ключ")
         if not self.is_private and self.private_key is not None:
-            raise ConflictError("")
+            raise ConflictError("секретный ключ задается только для закрытого теста")
         if self.test_pass_time is not None:
-            self._validate_digit_field(
+            self._validate_int_field(
                 "test_pass_time", self.test_pass_time, 300, 7 * 24 * 60 * 60
             )
         if self.pass_percent is not None:
-            self._validate_digit_field("pass_percent", self.pass_percent, 10.0, 100.0)
+            self._validate_float_field("pass_percent", self.pass_percent, 10.0, 100.0)
         if self.limit_attempts is not None:
-            self._validate_digit_field("limit_attempts", self.limit_attempts, 1, 10)
+            self._validate_int_field("limit_attempts", self.limit_attempts, 1, 10)
 
-    def validate_to_add_model(self) -> None:
-        if self.test_id is None:
-            raise RuntimeError()
-
-    def set_edited_fields(self, edited_fields: TestSettingPatchDTO) -> Self:
-        return replace(self, **edited_fields.model_dump(exclude_none=True))
-
-    def set_test_id(self, test_id: int):
-        if test_id < 0:
-            raise WrongFieldFormatError()
-        return replace(self, test_id=test_id)
-
-    def get_public_view(self):
-        """возвращает настройки теста при просмотре не создателем теста"""
-        return replace(self, private_key=None)
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        return super().set_edited_fields(edited_fields)

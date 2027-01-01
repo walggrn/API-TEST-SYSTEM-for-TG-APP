@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from repos.uow.uow import SqlAlchemyUnitOfWork, IUnitOfWork
-from domain.answers import AnswerDomain
+from repos.uow.base.uow import SqlAlchemyUnitOfWork, IUnitOfWork
+from domain.answers import BaseAnswerDomain
 from domain.users import UserDomain
 from dto.answers import (
     AnswerConditionDTO,
@@ -18,7 +18,7 @@ class AnswerService:
 
     async def get(
         self, condition: AnswerConditionDTO, user: UserDomain
-    ) -> AnswerDomain:
+    ) -> BaseAnswerDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             answer = await uow.answers.get(condition)
             if answer is None:
@@ -40,7 +40,7 @@ class AnswerService:
         filters: AnswerFilterDTO,
         user: UserDomain,
         page_setting: PageSettingDTO | None = None,
-    ) -> PageDTO[AnswerDomain]:
+    ) -> PageDTO[BaseAnswerDomain]:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             page_answers = await uow.answers.list(
                 filters,
@@ -63,7 +63,7 @@ class AnswerService:
                             raise ForbiddenError("не хватает прав доступа")
             return page_answers
 
-    async def add(self, data: AnswerDomain, user: UserDomain) -> AnswerDomain:
+    async def add(self, data: BaseAnswerDomain, user: UserDomain) -> BaseAnswerDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             question = await uow.questions.get(
                 QuestionConditionDTO(id=data.question_id)
@@ -90,8 +90,8 @@ class AnswerService:
             return answer
 
     async def edit(
-        self, condition: AnswerConditionDTO, data: AnswerDomain, user: UserDomain
-    ) -> AnswerDomain:
+        self, condition: AnswerConditionDTO, data: BaseAnswerDomain, user: UserDomain
+    ) -> BaseAnswerDomain:
         async with SqlAlchemyUnitOfWork(self._session_factory) as uow:
             answer = await uow.answers.get(condition)
             if answer is None:

@@ -1,4 +1,4 @@
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, replace
 from abc import ABC, abstractmethod
 from domain.exceptions.exceptions import (
     StartsWithSpaceError,
@@ -7,20 +7,17 @@ from domain.exceptions.exceptions import (
     EmptyFieldError,
     WrongFieldFormatError,
 )
-from dto.base.base import BasePatchDTO
 from typing import Self
 
 
 @dataclass(frozen=True, kw_only=True)
 class BaseDomain(ABC):
-
     @abstractmethod
-    def set_edited_fields(self, edited_fields: BasePatchDTO) -> Self:
+    def validate_to_create(self):
         raise NotImplementedError("")
 
-    @abstractmethod
-    def validate_to_add_model(self) -> None:
-        raise NotImplementedError()
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        return replace(self, **edited_fields)
 
     def _validate_string_field(
         self,
@@ -51,12 +48,28 @@ class BaseDomain(ABC):
                 f"максимальное количество символов для поля {field_name} - {max_len}, текущая длина - {len_val}"
             )
 
-    def _validate_digit_field(
+    def _validate_int_field(
         self,
         field_name: str,
-        value: int | float,
-        min_val: int | float,
-        max_val: int | float | None = None,
+        value: int,
+        min_val: int,
+        max_val: int | None = None,
+    ) -> None:
+        if value < min_val:
+            raise WrongFieldFormatError(
+                f"минимальное значение для поля {field_name} - {min_val}, текущее значение - {value}"
+            )
+        if max_val is not None and value > max_val:
+            raise WrongFieldFormatError(
+                f"максимальное значение для поля {field_name} - {max_val}, текущее значение - {value}"
+            )
+
+    def _validate_float_field(
+        self,
+        field_name: str,
+        value: float,
+        min_val: float,
+        max_val: float | None = None,
     ) -> None:
         if value < min_val:
             raise WrongFieldFormatError(

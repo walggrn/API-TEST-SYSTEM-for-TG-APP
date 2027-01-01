@@ -32,8 +32,7 @@ class UserCreate(BaseSchemeCreate):
     )
 
 
-class UserEdit(BaseSchemeEdit):
-    tg_id: int = Field(description="ID аккаунта телеграмм")
+class UserPatch(BaseSchemeEdit):
     role: UserRole = Field(
         description="Enum роль пользователя('common', 'moderator', 'admin')"
     )

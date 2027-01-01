@@ -1,6 +1,10 @@
 from pydantic import BaseModel, ConfigDict, model_validator
 
 
+class BaseListItemDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
 class BasePatchDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

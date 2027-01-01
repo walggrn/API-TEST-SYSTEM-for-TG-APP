@@ -1,12 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from domain.base.base import BaseDomain
-from domain.exceptions.exceptions import (
-    EmptyFieldError,
-    WrongFieldFormatError,
-    ValidationError,
-)
-from domain.answers import AnswerDomain
-from typing import List
+from domain.exceptions.exceptions import EmptyFieldError, WrongFieldFormatError
+from domain.answers import BaseAnswerDomain
+from dto.session_answers import UserInputAnswerPatchDTO, UserOrderAnswerPatchDTO
+from typing import List, Self
+from dto.base.base import BasePatchDTO
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -16,12 +14,12 @@ class UserChoiceAnswerDomain(BaseDomain):
     answer_id: int
 
     def __post_init__(self):
-        if self.session_id < 0:
-            raise WrongFieldFormatError("")
-        if self.question_id < 0:
-            raise WrongFieldFormatError("")
-        if self.answer_id < 0:
-            raise WrongFieldFormatError("")
+        self._validate_int_field("session_id", self.session_id, 0)
+        self._validate_int_field("question_id", self.question_id, 0)
+        self._validate_int_field("answer_id", self.answer_id, 0)
+
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        raise NotImplementedError
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -31,15 +29,12 @@ class UserInputAnswerDomain(BaseDomain):
     input_text: str  # макс длина 64
 
     def __post_init__(self):
-        if self.session_id < 0:
-            raise WrongFieldFormatError("")
-        if self.question_id < 0:
-            raise WrongFieldFormatError("")
-        input_text = self.input_text.strip()
-        if input_text == "":
-            raise EmptyFieldError("")
-        if len(input_text) > 64:
-            raise WrongFieldFormatError("")
+        self._validate_int_field("session_id", self.session_id, 0)
+        self._validate_int_field("question_id", self.question_id, 0)
+        self._validate_string_field("input_text", self.input_text, 0, 64, False)
+
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        return super().set_edited_fields(edited_fields)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -49,23 +44,22 @@ class UserOrderAnswerDomain(BaseDomain):
     order_answer_ids: List[int]
 
     def __post_init__(self):
-        if self.session_id < 0:
-            raise WrongFieldFormatError("")
-        if self.question_id < 0:
-            raise WrongFieldFormatError("")
-        if len(self.order_answer_ids) == 0:
-            raise EmptyFieldError("")
+        self._validate_int_field("session_id", self.session_id, 0)
+        self._validate_int_field("question_id", self.question_id, 0)
+        self._validate_int_field("len_order_answer_ids", len(self.order_answer_ids), 1)
         for ans_id in self.order_answer_ids:
-            if ans_id < 0:
-                raise WrongFieldFormatError("")
+            self._validate_int_field(f"order_answer_ids_{ans_id}", ans_id, 0)
+
+    def set_edited_fields(self, edited_fields: dict) -> Self:
+        return super().set_edited_fields(edited_fields)
 
 
 @dataclass(frozen=True, kw_only=True)
 class UserMatchAnswerDomain(BaseDomain):
     session_id: int
     question_id: int
-    left_answer: AnswerDomain
-    right_answer: AnswerDomain
+    left_answer: BaseAnswerDomain
+    right_answer: BaseAnswerDomain
 
     def __post_init__(self):
         if self.session_id < 0:

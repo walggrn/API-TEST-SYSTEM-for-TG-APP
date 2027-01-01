@@ -14,9 +14,9 @@ from controllers.schemes.base.pagination import PageSetting, PageResponse
 from services.tests import TestService
 from domain.tests import TestDomain
 from domain.test_settings import TestSettingDomain
-from domain.questions import QuestionDomain
+from domain.questions import BaseQuestionDomain
 from domain.question_settings import QuestionSettingDomain
-from domain.answers import AnswerDomain
+from domain.answers import BaseAnswerDomain
 from domain.match_pairs import MatchPairWithAnswersDomain
 from domain.users import UserDomain
 from dto.tests import TestConditionDTO, TestFilterDTO
@@ -74,13 +74,13 @@ async def create(
     )
     test_setting = TestSettingDomain(**data.setting.model_dump())
     answer_create_dict = {
-        QuestionType.CHOICES: AnswerDomain.for_choice,
-        QuestionType.INPUT: AnswerDomain.for_input,
-        QuestionType.ORDER: AnswerDomain.for_order,
+        QuestionType.CHOICES: BaseAnswerDomain.for_choice,
+        QuestionType.INPUT: BaseAnswerDomain.for_input,
+        QuestionType.ORDER: BaseAnswerDomain.for_order,
     }
     questions_answers_pairs = [
         (
-            QuestionDomain(
+            BaseQuestionDomain(
                 test_key_name=test_key_name,
                 type=q.type,
                 order_in_test=i,
@@ -99,10 +99,10 @@ async def create(
                 if q.match_pairs is None or q.type != QuestionType.MATCH
                 else [
                     MatchPairWithAnswersDomain(
-                        left_answer=AnswerDomain.for_match(
+                        left_answer=BaseAnswerDomain.for_match(
                             **pair.left_answer.model_dump()
                         ),
-                        right_answer=AnswerDomain.for_match(
+                        right_answer=BaseAnswerDomain.for_match(
                             **pair.right_answer.model_dump()
                         ),
                     )

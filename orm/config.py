@@ -18,10 +18,10 @@ def configure_mappers() -> None:
         return
     _configured = True
 
-    from domain.answers import AnswerDomain
+    from domain.answers import BaseAnswerDomain
     from domain.match_pairs import MatchPairDomain
     from domain.question_settings import QuestionSettingDomain
-    from domain.questions import QuestionDomain
+    from domain.questions import BaseQuestionDomain
     from domain.session_answers import (
         UserChoiceAnswerDomain,
         UserInputAnswerDomain,
@@ -78,9 +78,9 @@ def configure_mappers() -> None:
     )
     mapper_registry.map_imperatively(TestSettingDomain, test_settings_table)
     mapper_registry.map_imperatively(SessionDomain, sessions_table)
-    mapper_registry.map_imperatively(QuestionDomain, questions_table)
+    mapper_registry.map_imperatively(BaseQuestionDomain, questions_table)
     mapper_registry.map_imperatively(QuestionSettingDomain, question_settings_table)
-    mapper_registry.map_imperatively(AnswerDomain, answers_table)
+    mapper_registry.map_imperatively(BaseAnswerDomain, answers_table)
     mapper_registry.map_imperatively(MatchPairDomain, answer_match_pairs_table)
     mapper_registry.map_imperatively(UserChoiceAnswerDomain, user_choices_table)
     mapper_registry.map_imperatively(UserInputAnswerDomain, user_inputs_table)

@@ -1,5 +1,6 @@
 from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
+from dto.base.page import PageDTO, PageSettingDTO
 from orm.tables import test_settings_table
 from repos.base.base import BaseRepository
 from domain.test_settings import TestSettingDomain
@@ -15,6 +16,16 @@ class TestSettingRepository(
 ):
     def __init__(self, db_session: AsyncSession):
         super().__init__(db_session, TestSettingDomain, test_settings_table)
+
+    async def get(self, condition: TestSettingConditionDTO) -> TestSettingDomain | None:
+        raise NotImplementedError()
+
+    async def list(
+        self,
+        filters: TestSettingFilterDTO | None = None,
+        page_setting: PageSettingDTO | None = None,
+    ) -> PageDTO[TestSettingDomain]:
+        raise NotImplementedError()
 
     def _get_condition(self, condition: TestSettingConditionDTO) -> ColumnElement[bool]:
         return self._table.c.test_id == condition.test_id

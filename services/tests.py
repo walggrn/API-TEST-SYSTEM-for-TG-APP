@@ -1,11 +1,11 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 from services.exceptions.exceptions import NotFoundError, ForbiddenError, ConflictError
 from domain.tests import TestDomain
 from domain.test_settings import TestSettingDomain
-from domain.questions import QuestionDomain
+from domain.questions import BaseQuestionDomain
 from domain.question_settings import QuestionSettingDomain
-from domain.answers import AnswerDomain
+from domain.answers import BaseAnswerDomain
 from domain.users import UserDomain
 from domain.match_pairs import MatchPairWithAnswersDomain, MatchPairDomain
 from dto.tests import (
@@ -62,9 +62,9 @@ class TestService:
         setting: TestSettingDomain,
         questions_settings_answers_pairs: List[
             tuple[
-                QuestionDomain,
+                BaseQuestionDomain,
                 QuestionSettingDomain,
-                List[AnswerDomain] | None,
+                List[BaseAnswerDomain] | None,
                 List[MatchPairWithAnswersDomain] | None,
             ]
         ],
@@ -83,9 +83,11 @@ class TestService:
                     )
                 ]
             )
-            not_match_answers: List[AnswerDomain] = []
+            not_match_answers: List[BaseAnswerDomain] = []
             match_answers: List[MatchPairWithAnswersDomain] = []
-            for (_, _, a, p), cq in zip(questions_settings_answers_pairs, created_questions):
+            for (_, _, a, p), cq in zip(
+                questions_settings_answers_pairs, created_questions
+            ):
                 if a is not None:
                     not_match_answers.extend(ans.set_question_id(cq.id) for ans in a)
                 if p is not None:
@@ -107,7 +109,9 @@ class TestService:
                     list(map(lambda p: p.right_answer, match_answers))
                 )
                 pairs_to_save: List[MatchPairDomain] = []
-                for ma, created_lefts, created_rights in zip(match_answers, created_lefts, created_rights):
+                for ma, created_lefts, created_rights in zip(
+                    match_answers, created_lefts, created_rights
+                ):
                     pairs_to_save.append(
                         MatchPairDomain(
                             question_id=ma.question_id,
@@ -147,7 +151,9 @@ class TestService:
                 raise ForbiddenError("это действие доступно только создателю теста")
             if test.hide_at is not None:
                 raise ConflictError("тест уже скрыт")
-            test = await uow.tests.edit(test.set_new_fields(TestDomain(hide_at=get_actual_timestamp())))
+            test = await uow.tests.edit(
+                test.set_new_fields(TestDomain(hide_at=get_actual_timestamp()))
+            )
             await uow.commit()
             return test
 

@@ -29,9 +29,8 @@ class SessionRepository(
                     state=SessionState.IN_PROGRESS,
                 )
             )
-        )
-        res = await self._session.execute(stmnt.limit(1))
-        return res.scalar_one_or_none()
+        ).limit(1)
+        return (await self._session.execute(stmnt)).scalar_one_or_none()
 
     def _get_condition(self, condition: SessionConditionDTO) -> ColumnElement[bool]:
         return self._table.c.id == condition.id
@@ -40,8 +39,8 @@ class SessionRepository(
         self, filters: SessionFilterDTO
     ) -> List[ColumnElement[bool]]:
         conditions: list[ColumnElement[bool]] = []
-        if filters.user_id is not None:
-            conditions.append(self._table.c.user_id == filters.user_id)
+        if filters.user_tg_id is not None:
+            conditions.append(self._table.c.user_id == filters.user_tg_id)
         if filters.test_key_name is not None:
             conditions.append(self._table.c.test_id == filters.test_key_name)
         if filters.started_before is not None:

@@ -1,12 +1,13 @@
 from eralchemy2 import render_er
 from os import getenv, makedirs
-from orm.config import metadata
-from orm.tables import (
+from ..config import metadata
+from ..tables import (
     answers_table,
     answer_match_pairs_table,
     questions_table,
     question_settings_table,
     sessions_table,
+    session_results_table,
     user_choices_table,
     user_inputs_table,
     user_orders_table,
@@ -27,3 +28,4 @@ print(f"Сохранено в ./models_view/{filename}.dot")
 
 #  python models_viewer.py
 # dot -Tpng -Gdpi=300 -Grankdir=LR -Gfontsize=10 -Gnodesep=0.8 -Granksep=1.2 XXX.dot -o XXX.png
+# dot -Tpng -Gdpi=300 -Grankdir=LR -Gfontsize=10 -Gnodesep=0.8 -Granksep=1.2 diagram.dot -o diagram.png

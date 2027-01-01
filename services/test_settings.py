@@ -6,7 +6,7 @@ from dto.tests import (
 )
 from dto.tests import TestConditionDTO
 from dto.test_settings import TestSettingConditionDTO
-from repos.uow.uow import SqlAlchemyUnitOfWork
+from repos.uow.base.uow import SqlAlchemyUnitOfWork
 from services.exceptions.exceptions import NotFoundError, ForbiddenError, ConflictError
 from enums.users import UserRole
 

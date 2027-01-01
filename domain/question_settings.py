@@ -2,7 +2,7 @@ from dataclasses import dataclass, replace
 from typing import Self
 from domain.base.base import BaseDomain
 from domain.exceptions.exceptions import (
-    EmptyFieldError,
+    RuntimeError,
     WrongFieldFormatError,
 )
 from dto.question_settings import QuestionSettingPatchDTO
@@ -16,21 +16,18 @@ class QuestionSettingDomain(BaseDomain):
     partial_credit: bool = False
 
     def __post_init__(self):
-        if not (1.0 < self.point < 10.0):
-            raise WrongFieldFormatError(
-                "Минимальное количество баллов за тест - 1 очко. Максимальное - 10 очков."
-            )
-        if not (0.0 < self.penalty <= self.point):
-            raise WrongFieldFormatError("")
+        self._validate_float_field("point", self.point, 1.0, 10.0)
+        self._validate_float_field("penalty", self.penalty, 0.0, self.point)
         if not self.partial_credit:
             if self.penalty != self.point:
                 raise WrongFieldFormatError("")
 
+    def validate_to_add_model(self) -> None:
+        if self.question_id is None:
+            raise RuntimeError("")
+
     def set_edited_fields(self, edited_fields: QuestionSettingPatchDTO) -> Self:
         return replace(self, **edited_fields.model_dump(exclude_unset=True))
-
-    def validate_to_add_model(self) -> None:
-        pass
 
     def set_question_id(self, question_id: int):
         if question_id < 0:

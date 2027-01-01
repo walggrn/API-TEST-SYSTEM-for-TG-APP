@@ -15,7 +15,7 @@ from orm.config import metadata
 from enums.users import UserRole
 from enums.questions import QuestionType
 from enums.answers import AnswerContentType, AnswerMatchSide
-from enums.sessions import SessionState
+from enums.sessions import SessionState, SessionResult
 
 users_table = Table(
     "users",
@@ -86,17 +86,18 @@ test_settings_table = Table(
     "test_settings",
     metadata,
     Column(
-        "test_id",
-        Integer,
-        ForeignKey("tests.id", ondelete="CASCADE"),
+        "test_key_name",
+        String,
+        ForeignKey("tests.key_name", ondelete="CASCADE"),
         primary_key=True,
     ),
     Column("is_private", Boolean, nullable=False, server_default="false"),
     Column("private_key", String(60), nullable=True, server_default=None),
     Column("test_pass_time", Integer, nullable=True, server_default=None),
-    Column("can_review", Boolean, nullable=False, server_default="false"),
+    Column("can_view_received_points", Boolean, nullable=False, server_default="false"),
     Column("pass_percent", Float, nullable=True, server_default=None),
     Column("limit_attempts", Integer, nullable=True, server_default=None),
+    Column("fixed_question_positions", Boolean, nullable=False, server_default="false"),
 )
 
 
@@ -105,9 +106,9 @@ questions_table = Table(
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column(
-        "test_id",
-        Integer,
-        ForeignKey("tests.id", ondelete="CASCADE"),
+        "test_key_name",
+        String,
+        ForeignKey("tests.key_name", ondelete="CASCADE"),
         index=True,
         nullable=False,
     ),
@@ -117,7 +118,7 @@ questions_table = Table(
         nullable=False,
     ),
     Column("order_in_test", Integer, nullable=False),
-    Column("text", String(64), nullable=False),
+    Column("text", String(256), nullable=False),
 )
 
 
@@ -218,12 +219,8 @@ sessions_table = Table(
         index=True,
         nullable=False,
     ),
-    Column(
-        "current_question_id",
-        Integer,
-        ForeignKey("questions.id", ondelete="SET NULL"),
-        nullable=True,
-    ),
+    Column("question_ids", ARRAY(Integer, dimensions=1), nullable=False),
+    Column("current_position", Integer, nullable=False, server_default="0"),
     Column(
         "state",
         Enum(SessionState, name="test_session_state"),
@@ -232,11 +229,28 @@ sessions_table = Table(
     ),
     Column("started_at", Integer, nullable=False),
     Column("expires_at", Integer, nullable=True, server_default=None),
-    Column("ended_at", Integer, nullable=True, server_default=None),
+    Column("finished_at", Integer, nullable=True, server_default=None),
     Column("progress_percent", Float, nullable=True, server_default=None),
-    Column("result", Float, nullable=True, server_default=None),
 )
 
+session_results_table = Table(
+    "session_results",
+    metadata,
+    Column(
+        "session_id",
+        Integer,
+        ForeignKey("sessions.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "result",
+        Enum(SessionResult, name="session_result"),
+        nullable=True,
+        server_default=None,
+    ),
+    Column("total_points", Float, nullable=True, server_default=None),
+    Column("max_points", Float, nullable=True, server_default=None),
+)
 
 user_choices_table = Table(
     "user_choices",
